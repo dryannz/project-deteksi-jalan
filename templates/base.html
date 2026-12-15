@@ -20,7 +20,10 @@
     <span class="judul">Deteksi Jalan Tol</span>
   </header>
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><b>Deteksi Jalan Tol</b><span>Pemantauan kerusakan jalan</span></div>
+    <div class="brand">
+      <div class="logo-kotak"><img src="{{ url_for('static', filename='img/logo-jasamarga.png') }}" width="2000" height="2000" alt="Jasa Marga, Indonesia Highway Corp."></div>
+      <b>Deteksi Jalan Tol</b><span>Pemantauan kerusakan jalan</span>
+    </div>
     <nav class="nav" aria-label="Menu utama">
       <div class="nav-grup">Menu</div>
       {% if user.role == 'patroli' %}

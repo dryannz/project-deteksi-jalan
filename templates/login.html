@@ -1,16 +1,26 @@
 {% extends 'base.html' %}
 {% block title %}Masuk | Deteksi Jalan Tol{% endblock %}
 {% block content %}
-<div class="auth-judul"><b>Deteksi Jalan Tol</b><span>Sistem informasi kerusakan jalan</span></div>
-<div class="auth-panel">
-  <h1>Masuk</h1>
-  <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="field"><label for="u">Username</label>
-      <input id="u" name="username" type="text" autocomplete="username" required autofocus></div>
-    <div class="field"><label for="p">Password</label>
-      <input id="p" name="password" type="password" autocomplete="current-password" required></div>
-    <button class="btn" type="submit">Masuk</button>
-  </form>
-</div>
+<section class="login-foto">
+  {# Foto hanya diminta di layar 900px ke atas. Di layar kecil browser memakai gambar kosong 1 piksel, jadi berkas 7 MB tidak diunduh. #}
+  <picture>
+    <source media="(min-width: 900px)" srcset="{{ url_for('static', filename='img/login-bg.jpg') }}">
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="5424" height="3051" alt="" fetchpriority="high">
+  </picture>
+  <p>Deteksi otomatis retak dan lubang jalan tol dari rekaman dashcam.</p>
+</section>
+<section class="login-form">
+  <div class="login-isi">
+    <div class="logo-kotak"><img src="{{ url_for('static', filename='img/logo-jasamarga.png') }}" width="2000" height="2000" alt="Jasa Marga, Indonesia Highway Corp."></div>
+    <h1>Masuk ke Deteksi Jalan Tol</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="u">Username</label>
+        <input id="u" name="username" type="text" autocomplete="username" required autofocus></div>
+      <div class="field"><label for="p">Password</label>
+        <input id="p" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit">Masuk</button>
+    </form>
+  </div>
+</section>
 {% endblock %}

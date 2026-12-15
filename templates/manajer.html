@@ -55,6 +55,8 @@
 <script>
 (function () {
   var kelas = {{ per_kelas|map("list")|list|tojson }}, ruas = {{ per_ruas|map("list")|list|tojson }};
+  var css = getComputedStyle(document.documentElement);
+  var PRIMER = css.getPropertyValue('--lubang').trim(), RETAK = css.getPropertyValue('--retak').trim();
   function gambar(id, fid, data, warna) {
     var c = document.getElementById(id);
     if (!c) return;
@@ -70,7 +72,8 @@
     new Chart(c, {
       type: 'bar',
       data: { labels: data.map(function (d) { return d[0]; }),
-              datasets: [{ data: data.map(function (d) { return d[1]; }), backgroundColor: warna, borderRadius: 3, barThickness: 24 }] },
+              datasets: [{ data: data.map(function (d) { return d[1]; }), backgroundColor: warna,
+                           borderRadius: 3, barThickness: 24 }] },
       options: {
         indexAxis: 'y', maintainAspectRatio: false,
         plugins: { legend: { display: false } },
@@ -78,8 +81,9 @@
       }
     });
   }
-  gambar('cKelas', 'fKelas', kelas, kelas.map(function (d) { return d[0].indexOf('Lubang') === 0 ? '#E8368F' : '#0E9AAE'; }));
-  gambar('cRuas', 'fRuas', ruas, '#1F5FA8');
+  // Lubang = primer, retak = aksen (sama dengan penanda di tabel dan strip linimasa).
+  gambar('cKelas', 'fKelas', kelas, kelas.map(function (d) { return d[0].indexOf('Lubang') === 0 ? PRIMER : RETAK; }));
+  gambar('cRuas', 'fRuas', ruas, PRIMER);
 })();
 </script>
 {% endblock %}
