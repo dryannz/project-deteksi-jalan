@@ -1,0 +1,3 @@
+data/
+**/weights/epoch*.pt
+**/weights/last.pt

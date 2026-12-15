@@ -69,6 +69,234 @@ function getPrioClass(prioritas) {
     return 'prio-rendah';
 }
 
+setInterval(() => {
+    fetch('/counts')
+        .then(res => res.json())
+        .then(data => {
+            const el1 = document.getElementById('livePothole');
+            const el2 = document.getElementById('liveCrack');
+            if (el1) el1.textContent = data.pothole ?? 0;
+            if (el2) el2.textContent = data.crack ?? 0;
+        })
+        .catch(() => {});
+}, 1000);
+
+function stopCamera() {
+    fetch('/stop_camera').then(() => {
+        const feed = document.getElementById('cameraFeed');
+        if (feed) feed.src = '';
+    });
+}
+
+// ── Tab Navigation ───────────────────────────────────────────
+
+function showTab(tab, el) {
+    // Sembunyikan semua tab
+    document.getElementById('tabPrediksi').style.display = 'none';
+    document.getElementById('tabKamera').style.display   = 'none';
+
+    // Hilangkan active dari semua nav-item
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    // Tampilkan tab yang dipilih
+    if (tab === 'prediksi') {
+        document.getElementById('tabPrediksi').style.display = 'contents';
+    } else {
+        document.getElementById('tabKamera').style.display = 'contents';
+    }
+
+    el.classList.add('active');
+}
+
+
+// ── Kamera Live ──────────────────────────────────────────────
+
+let countInterval  = null;
+let historyInterval = null;
+let sessionStart   = null;
+let totalSession   = 0;
+let sessionPothole = 0;
+let sessionCrack   = 0;
+
+function startCamera() {
+    const feed        = document.getElementById('cameraFeed');
+    const placeholder = document.getElementById('camPlaceholder');
+    const btnStart    = document.getElementById('btnStartCam');
+    const btnStop     = document.getElementById('btnStopCam');
+    const dot         = document.getElementById('camDot');
+    const statusText  = document.getElementById('camStatusText');
+
+    // Tampilkan stream
+    feed.src = '/video_feed';
+    feed.style.display = 'block';
+    placeholder.style.display = 'none';
+
+    // Update status
+    dot.style.background = '#22c55e';
+    dot.style.boxShadow  = '0 0 6px #22c55e';
+    statusText.textContent = 'Kamera aktif';
+
+    // Tombol
+    btnStart.disabled    = true;
+    btnStart.style.opacity = '0.4';
+    btnStop.disabled     = false;
+    btnStop.style.opacity  = '1';
+
+    // Catat waktu mulai
+    sessionStart = new Date();
+    document.getElementById('infoSesiWaktu').innerHTML = `
+        <div class="info-row">
+            <span class="info-key">Mulai</span>
+            <span class="info-val">${sessionStart.toLocaleTimeString('id-ID')}</span>
+        </div>`;
+
+    // Polling counter
+    countInterval = setInterval(() => {
+        fetch('/counts')
+            .then(res => res.json())
+            .then(data => {
+                const p = data.pothole ?? 0;
+                const c = data.crack   ?? 0;
+
+                document.getElementById('livePothole').textContent = p;
+                document.getElementById('liveCrack').textContent   = c;
+
+                // Tambah ke log jika ada deteksi baru
+                const total = p + c;
+                if (total > 0 && total !== (sessionPothole + sessionCrack)) {
+                    addLog(p, c);
+                }
+
+                // Update total session
+                if (p > sessionPothole || c > sessionCrack) {
+                    totalSession   += (p - sessionPothole) + (c - sessionCrack);
+                    sessionPothole  = p;
+                    sessionCrack    = c;
+                    document.getElementById('liveTotalSession').textContent = totalSession;
+                }
+            })
+            .catch(() => {});
+    }, 1000);
+
+    // Polling history capture otomatis
+    historyInterval = setInterval(loadHistory, 2000);
+    loadHistory();
+}
+
+function stopCamera() {
+    fetch('/stop_camera').then(() => {
+        const feed        = document.getElementById('cameraFeed');
+        const placeholder = document.getElementById('camPlaceholder');
+        const btnStart    = document.getElementById('btnStartCam');
+        const btnStop     = document.getElementById('btnStopCam');
+        const dot         = document.getElementById('camDot');
+        const statusText  = document.getElementById('camStatusText');
+
+        feed.src = '';
+        feed.style.display = 'none';
+        placeholder.style.display = 'flex';
+        placeholder.style.flexDirection = 'column';
+        placeholder.style.alignItems = 'center';
+
+        dot.style.background = '#6b7280';
+        dot.style.boxShadow  = 'none';
+        statusText.textContent = 'Kamera dihentikan';
+
+        btnStart.disabled    = false;
+        btnStart.style.opacity = '1';
+        btnStop.disabled     = true;
+        btnStop.style.opacity  = '0.4';
+
+        clearInterval(countInterval);
+        clearInterval(historyInterval);
+
+        // Rekapitulasi sesi
+        const now  = new Date();
+        const durS = Math.floor((now - sessionStart) / 1000);
+        const mnt  = Math.floor(durS / 60);
+        const dtk  = durS % 60;
+        document.getElementById('infoSesiWaktu').innerHTML += `
+            <div class="info-row">
+                <span class="info-key">Selesai</span>
+                <span class="info-val">${now.toLocaleTimeString('id-ID')}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-key">Durasi</span>
+                <span class="info-val">${mnt}m ${dtk}s</span>
+            </div>`;
+
+        document.getElementById('infoRekapitulasi').innerHTML = `
+            <div class="info-row"><span class="info-key">Pothole</span><span class="info-val" style="color:#ef4444;font-weight:700">${sessionPothole}</span></div>
+            <div class="info-row"><span class="info-key">Crack</span><span class="info-val" style="color:#eab308;font-weight:700">${sessionCrack}</span></div>
+            <div class="info-row"><span class="info-key">Total</span><span class="info-val" style="font-weight:700">${totalSession}</span></div>`;
+    });
+}
+
+function addLog(p, c) {
+    const log = document.getElementById('liveLog');
+    const now  = new Date().toLocaleTimeString('id-ID');
+    const empty = log.querySelector('.empty-info');
+    if (empty) empty.remove();
+
+    const entry = document.createElement('div');
+    entry.style.cssText = 'padding:3px 0; border-bottom:1px solid var(--border);';
+    entry.innerHTML = `<span style="color:var(--text3)">${now}</span> — 
+        <span style="color:#ef4444">pothole: ${p}</span> · 
+        <span style="color:#eab308">crack: ${c}</span>`;
+    log.prepend(entry);
+
+    // Batasi log maksimal 50 entry
+    const entries = log.querySelectorAll('div');
+    if (entries.length > 50) entries[entries.length - 1].remove();
+}
+
+function clearLog() {
+    document.getElementById('liveLog').innerHTML =
+        '<div class="empty-info">Log dibersihkan</div>';
+}
+
+// ── History Capture Otomatis ─────────────────────────────────
+
+function loadHistory() {
+    fetch('/history')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('captureHistory');
+            if (!container) return;
+
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="empty-info">Belum ada capture otomatis</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            data.forEach(item => {
+                container.innerHTML += `
+                    <div class="history-item" style="margin-bottom:10px;">
+                        <img src="${item.url}?t=${Date.now()}"
+                             style="width:100%;border-radius:8px;display:block;margin-bottom:4px;" />
+                        <div style="font-size:11px;color:var(--text3);text-align:center">${item.timestamp}</div>
+                    </div>`;
+            });
+        })
+        .catch(() => {});
+}
+
+function clearHistory() {
+    fetch('/history/clear', { method: 'POST' })
+        .then(res => res.json())
+        .then(() => {
+            const container = document.getElementById('captureHistory');
+            if (container) {
+                container.innerHTML = '<div class="empty-info">Belum ada capture otomatis</div>';
+            }
+            showToast('History capture dibersihkan');
+        })
+        .catch(() => showToast('Gagal membersihkan history'));
+}
+
+// ─────────────────────────────────────────────────────────────
+
 async function detectImage() {
     const file = fileInput.files[0];
     if (!file) return;

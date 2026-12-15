@@ -15,8 +15,8 @@ files = [
 random.shuffle(files)
 
 n = len(files)
-n_train = int(n * 0.7)
-n_val   = int(n * 0.2)
+n_train = int(n * 0.8)
+n_val   = int(n * 0.15)
 
 split_map = (
     [(f, 'train') for f in files[:n_train]] +

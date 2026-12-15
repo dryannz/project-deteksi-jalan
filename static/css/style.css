@@ -661,7 +661,7 @@ select {
 
 /* INFO PANEL */
 .info-panel {
-  width: 250px;
+  flex: 1;
   min-width: 250px;
   background: var(--surface);
   display: flex;

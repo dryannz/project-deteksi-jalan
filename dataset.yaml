@@ -1,8 +1,0 @@
-path: C:/xampp/htdocs/project-deteksi-jalan-rusak/data/labeled
-
-train: images/train
-val: images/val
-test: images/test
-
-nc: 2
-names: ['crack', 'pothole']

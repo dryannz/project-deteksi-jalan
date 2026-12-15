@@ -1,0 +1,9 @@
+names:
+- crack
+- pothole
+nc: 2
+path: C:/xampp/htdocs/project-deteksi-jalan-rusak/data/labeled
+
+test: images/test
+train: images/train
+val: images/val

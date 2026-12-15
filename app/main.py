@@ -1,10 +1,12 @@
-from flask import Flask, request, jsonify, render_template
-from app.predict import run_inference
+from flask import Flask, request, jsonify, render_template, Response
+from app.predict import run_inference, generate_frames, stop_camera, get_latest_counts, get_history, clear_history
+from flask_cors import CORS
 import os
 
 app = Flask(__name__, 
             template_folder='../templates',
             static_folder='../static')
+CORS(app)
 
 UPLOAD_FOLDER = 'static/uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -36,11 +38,9 @@ def predict():
     if not allowed_file(file.filename):
         return jsonify({'error': 'Format file tidak didukung'}), 400
     
-    # Simpan file upload
     filepath = os.path.join(UPLOAD_FOLDER, file.filename)
     file.save(filepath)
     
-    # Jalankan deteksi
     detections, result_path, summary, severity, penanganan = run_inference(filepath)
     
     return jsonify({
@@ -57,6 +57,33 @@ def predict():
             'keterangan': keterangan
         }
     })
+
+# ── Route Kamera Live ──────────────────────────────────────────
+
+@app.route('/video_feed')
+def video_feed():
+    return Response(generate_frames(),
+                    mimetype='multipart/x-mixed-replace; boundary=frame')
+
+@app.route('/counts')
+def counts():
+    return jsonify(get_latest_counts())
+
+@app.route('/stop_camera')
+def stop():
+    stop_camera()
+    return jsonify({'status': 'stopped'})
+
+@app.route('/history')
+def history():
+    return jsonify(get_history())
+
+@app.route('/history/clear', methods=['POST'])
+def history_clear():
+    deleted = clear_history()
+    return jsonify({'status': 'cleared', 'deleted': deleted})
+
+# ──────────────────────────────────────────────────────────────
 
 if __name__ == '__main__':
     app.run(debug=True)

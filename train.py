@@ -3,7 +3,7 @@ from ultralytics import YOLO
 PROJECT_PATH = 'C:/xampp/htdocs/project-deteksi-jalan-rusak/models/runs/segment'
 
 # Load model YOLOv8
-model = YOLO('yolo11m-seg.pt')  # otomatis download jika belum ada
+model = YOLO('yolo11s-seg.pt')  # otomatis download jika belum ada
 
 
 # Mulai training
@@ -12,19 +12,23 @@ results = model.train(
     epochs=120,                 # jumlah epoch (bisa dinaikkan ke 100 jika mau lebih akurat)
     imgsz=640,                  # ukuran gambar saat training
     batch=8,                    # kurangi ke 4 jika RAM tidak cukup
-    patience=40,                # stop otomatis jika tidak ada peningkatan setelah 30 epoch
+    patience=60,                # stop otomatis jika tidak ada peningkatan setelah 30 epoch
     save=True,                  # simpan model hasil training
     project=PROJECT_PATH,       # folder penyimpanan hasil
     name='road-damage-v2',      # nama folder hasil training
     exist_ok=True,              # tidak error jika folder sudah ada
     pretrained=True,            # gunakan bobot pretrained
-    optimizer='SGD',            # optimizer
-    lr0=0.005,                  # learning rate awal
-    lrf=0.01,                   # learning rate akhir
+    optimizer='AdamW',            # optimizer
+    lr0=0.001,                   # learning rate awal
+    lrf=0.01,                    # learning rate akhir (lr0 * lrf)
     momentum=0.937,
-    weight_decay=0.0005,
-    warmup_epochs=3.0,
+    dropout=0.1,
+    weight_decay=0.01,
+    warmup_epochs=5.0,
     warmup_momentum=0.8,
+    overlap_mask=True,
+    mask_ratio=2,
+    close_mosaic=20,
     device='cpu',               # pakai 'cpu' jika tidak ada GPU, atau '0' jika ada GPU
     workers=2,                  # jumlah worker untuk load data
     verbose=True,               # tampilkan detail training
@@ -37,11 +41,13 @@ results = model.train(
     flipud=0.5,
     fliplr=0.5,
     mosaic=1.0,
-    mixup=0.2,
-    copy_paste=0.3,
-    degrees=15.0,
+    mixup=0.3,
+    copy_paste=0.5,
+    degrees=20.0,
     translate=0.1,
-    scale=0.5,  
+    scale=0.6,  
+    shear=5.0,
+    perspective=0.0005,
 )
 
 print("\n Training selesai!")
