@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, tabel_laporan %}
+{% block title %}Dashboard operasional{% endblock %}
+{% block content %}
+<h1>Dashboard operasional</h1>
+<p class="sub">{{ total }} laporan kerusakan tercatat.</p>
+
+<div class="statistik">
+  {% for s, n in per_status %}
+  <a class="stat st-{{ s.split(' ')[0] }}" href="{{ url_for('web.manajer', status=s) }}#daftar">
+    <span class="n">{{ n }}</span>{{ plat(s) }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="kolom-2">
+  <section class="panel" aria-labelledby="h-kelas">
+    <h2 id="h-kelas">Laporan per jenis kerusakan</h2>
+    {% if per_kelas %}
+    <div class="grafik" style="height: 150px"><canvas id="cKelas" role="img"
+      aria-label="Grafik batang laporan per jenis kerusakan: {% for k, n in per_kelas %}{{ k }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}"></canvas></div>
+    <ul class="grafik-fallback" id="fKelas">{% for k, n in per_kelas %}<li><span>{{ k }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+    {% else %}<div class="kosong"><p>Belum ada laporan. Data muncul setelah video patroli diproses.</p></div>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="h-ruas">
+    <h2 id="h-ruas">Laporan per ruas</h2>
+    {% if per_ruas %}
+    <div class="grafik" style="height: {{ [150, per_ruas|length * 44 + 40]|max }}px"><canvas id="cRuas" role="img"
+      aria-label="Grafik batang laporan per ruas: {% for k, n in per_ruas %}{{ k }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}"></canvas></div>
+    <ul class="grafik-fallback" id="fRuas">{% for k, n in per_ruas %}<li><span>{{ k }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+    {% else %}<div class="kosong"><p>Belum ada laporan. Data muncul setelah video patroli diproses.</p></div>{% endif %}
+  </section>
+</div>
+
+<section class="panel" id="daftar" aria-labelledby="h-daftar" style="margin-top: 20px">
+  <h2 id="h-daftar">Laporan terbaru</h2>
+  <form class="filter-form" method="get" action="{{ url_for('web.manajer') }}#daftar">
+    <div><label for="fs">Status</label><select id="fs" name="status"><option value="">Semua status</option>
+      {% for s in SEMUA_STATUS %}<option {{ 'selected' if s == f_status }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label for="fr">Ruas</label><select id="fr" name="ruas"><option value="">Semua ruas</option>
+      {% for r in daftar_ruas %}<option {{ 'selected' if r == f_ruas }}>{{ r }}</option>{% endfor %}</select></div>
+    <div><label for="fk">Jenis</label><select id="fk" name="kelas"><option value="">Semua jenis</option>
+      <option value="pothole" {{ 'selected' if f_kelas == 'pothole' }}>Lubang</option>
+      <option value="crack" {{ 'selected' if f_kelas == 'crack' }}>Retak</option></select></div>
+    <div class="tombol"><button class="btn" type="submit">Terapkan filter</button>
+      <a class="btn btn-sek" href="{{ url_for('web.manajer') }}#daftar">Atur ulang</a></div>
+  </form>
+  {% if laporan %}{{ tabel_laporan(laporan) }}
+  {% else %}<div class="kosong"><p>Tidak ada laporan yang cocok dengan filter. Ubah atau atur ulang filter.</p></div>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var kelas = {{ per_kelas|map("list")|list|tojson }}, ruas = {{ per_ruas|map("list")|list|tojson }};
+  function gambar(id, fid, data, warna) {
+    var c = document.getElementById(id);
+    if (!c) return;
+    if (typeof Chart === 'undefined') {            // CDN tak terjangkau: tampilkan daftar angka
+      c.parentNode.style.display = 'none';
+      document.getElementById(fid).classList.add('tampil');
+      return;
+    }
+    Chart.defaults.font.family = "'Barlow', system-ui, sans-serif";
+    Chart.defaults.font.size = 14;
+    Chart.defaults.color = '#2B2F33';
+    Chart.defaults.animation = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 300 };
+    new Chart(c, {
+      type: 'bar',
+      data: { labels: data.map(function (d) { return d[0]; }),
+              datasets: [{ data: data.map(function (d) { return d[1]; }), backgroundColor: warna, borderRadius: 3, barThickness: 24 }] },
+      options: {
+        indexAxis: 'y', maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E1E4E6' } }, y: { grid: { display: false } } }
+      }
+    });
+  }
+  gambar('cKelas', 'fKelas', kelas, kelas.map(function (d) { return d[0].indexOf('Lubang') === 0 ? '#E8368F' : '#0E9AAE'; }));
+  gambar('cRuas', 'fRuas', ruas, '#1F5FA8');
+})();
+</script>
+{% endblock %}

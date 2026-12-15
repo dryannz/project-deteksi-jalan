@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, jenis, mmss %}
+{% block title %}Penugasan saya{% endblock %}
+{% block content %}
+<h1>Penugasan saya</h1>
+<p class="sub">Perbaiki kerusakan yang ditugaskan kepada Anda, lalu tandai selesai.</p>
+{% for t in tugas %}
+<article class="panel tugas" aria-labelledby="t{{ t.id }}">
+  <a href="{{ url_for('web.laporan_detail', laporan_id=t.laporan.id) }}">
+    <img class="foto-besar" src="{{ url_for('static', filename=t.laporan.foto_path) }}"
+         alt="Foto {{ t.laporan.label_kelas|lower }}, laporan {{ t.laporan.id }}" loading="lazy"></a>
+  <div>
+    <h2 id="t{{ t.id }}">Laporan #{{ t.laporan.id }} &nbsp;{{ plat(t.status) }}</h2>
+    <dl class="meta">
+      <dt>Jenis</dt><dd>{{ jenis(t.laporan) }}</dd>
+      <dt>Ruas</dt><dd>{{ t.laporan.ruas }}</dd>
+      <dt>{{ 'Berkas' if t.laporan.video.is_foto else 'Posisi di video' }}</dt><dd>{{ t.laporan.video.nama_file if t.laporan.video.is_foto else t.laporan.posisi }}</dd>
+      <dt>Ditugaskan</dt><dd>{{ t.created_at.strftime('%d-%m-%Y %H:%M') }} oleh {{ t.admin.nama }}</dd>
+      {% if t.catatan %}<dt>Catatan</dt><dd>{{ t.catatan }}</dd>{% endif %}
+      {% if t.selesai_at %}<dt>Selesai</dt><dd>{{ t.selesai_at.strftime('%d-%m-%Y %H:%M') }}</dd>{% endif %}
+      {% if t.catatan_selesai %}<dt>Catatan selesai</dt><dd>{{ t.catatan_selesai }}</dd>{% endif %}
+    </dl>
+    {% if t.status != 'Selesai' %}
+    <form method="post" action="{{ url_for('web.pemeliharaan_selesai', penugasan_id=t.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="cs{{ t.id }}">Catatan penyelesaian <span class="bantu" style="display:inline">(opsional)</span></label>
+        <input id="cs{{ t.id }}" name="catatan_selesai" type="text" maxlength="300"></div>
+      <button class="btn" type="submit">Tandai selesai</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% else %}
+<div class="panel kosong"><p>Belum ada penugasan. Penugasan dari admin akan muncul di sini.</p></div>
+{% endfor %}
+{% endblock %}

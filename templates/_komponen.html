@@ -1,0 +1,34 @@
+{# Komponen tampilan bersama #}
+{% macro plat(s) %}<span class="plat s-{{ s.split(' ')[0] }}">{{ s }}</span>{% endmacro %}
+
+{# Status pemrosesan unggahan. Sengaja tidak hijau, agar tak tertukar dengan status laporan "Selesai". #}
+{% macro plat_proses(s) %}<span class="plat s-{{ s }}">{{ 'Memproses' if s == 'Diproses' else s }}</span>{% endmacro %}
+
+{% macro jenis(l) %}<span class="jenis jenis-{{ l.kelas }}">{{ l.label_kelas }}</span>{% endmacro %}
+
+{% macro mmss(d) %}{{ (d // 60)|int }}:{{ '%02d'|format(d % 60) }}{% endmacro %}
+
+{% macro tabel_laporan(laporan) %}
+<div class="tabel-wrap">
+<table class="tabel tabel-laporan">
+  <thead><tr>
+    <th scope="col">Foto</th><th scope="col">Jenis</th><th scope="col">Ruas</th>
+    <th scope="col">Waktu</th><th scope="col">Status</th>
+  </tr></thead>
+  <tbody>
+  {% for l in laporan %}
+  <tr>
+    <td class="c-foto"><a href="{{ url_for('web.laporan_detail', laporan_id=l.id) }}" tabindex="-1">
+      <img class="thumb" src="{{ url_for('static', filename=l.foto_path) }}" alt="" loading="lazy"></a></td>
+    <td class="c-jenis">{{ jenis(l) }}<br>
+      <a class="id" href="{{ url_for('web.laporan_detail', laporan_id=l.id) }}">Laporan #{{ l.id }}</a>
+      <small>&middot; {{ '%.0f'|format(l.confidence) }}%</small></td>
+    <td class="c-ruas">{{ l.ruas }}</td>
+    <td class="c-waktu">{{ l.tanggal_patroli.strftime('%d-%m-%Y') }}<br><small>{{ l.posisi }}</small></td>
+    <td class="c-status">{{ plat(l.status) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

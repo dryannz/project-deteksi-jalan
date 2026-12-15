@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import tabel_laporan %}
+{% block title %}Verifikasi dan penugasan{% endblock %}
+{% block content %}
+<h1>Verifikasi dan penugasan</h1>
+<p class="sub">Periksa foto hasil deteksi, verifikasi, lalu tugaskan ke petugas pemeliharaan.</p>
+<section class="panel" aria-labelledby="h-lap">
+  <h2 id="h-lap" class="sr-only">Daftar laporan</h2>
+  <ul class="filter" aria-label="Filter status">
+    {% for s in SEMUA_STATUS %}
+    <li><a href="{{ url_for('web.admin_daftar', status=s) }}" {% if s == status %}aria-current="page"{% endif %}>{{ s }}</a></li>
+    {% endfor %}
+    <li><a href="{{ url_for('web.admin_daftar', status='semua') }}" {% if status == 'semua' %}aria-current="page"{% endif %}>Semua</a></li>
+  </ul>
+  {% if laporan %}
+    {{ tabel_laporan(laporan) }}
+  {% else %}
+    <div class="kosong"><p>
+      {% if status == 'Terdeteksi' %}Belum ada laporan yang menunggu verifikasi. Laporan baru muncul setelah petugas patroli mengunggah video.
+      {% else %}Tidak ada laporan berstatus {{ status if status != 'semua' else 'apa pun' }}. Pilih filter status lain.{% endif %}
+    </p></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -2,7 +2,7 @@ from ultralytics import YOLO
 
 PROJECT_PATH = 'C:/xampp/htdocs/project-deteksi-jalan-rusak/models/runs/segment'
 
-# Load model YOLOv8
+# Load model YOLO11
 model = YOLO('yolo11s-seg.pt')  # otomatis download jika belum ada
 
 

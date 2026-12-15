@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Masuk | Deteksi Jalan Tol{% endblock %}
+{% block content %}
+<div class="auth-judul"><b>Deteksi Jalan Tol</b><span>Sistem informasi kerusakan jalan</span></div>
+<div class="auth-panel">
+  <h1>Masuk</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="u">Username</label>
+      <input id="u" name="username" type="text" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit">Masuk</button>
+  </form>
+</div>
+{% endblock %}

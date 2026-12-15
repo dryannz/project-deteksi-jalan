@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, jenis, mmss %}
+{% block title %}Hasil deteksi {{ video.nama_file }}{% endblock %}
+{% block head %}{% if video.status_proses == 'Diproses' %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+{% set maks = (video.laporan|map(attribute='detik_video')|list|max) if video.laporan else 0 %}
+{% set dur = [(video.durasi_detik or 0)|round(0)|int, maks + 1, 1]|max %}
+{% set langkah = 10 if dur <= 120 else (30 if dur <= 600 else (60 if dur <= 1800 else 300)) %}
+
+<a class="kembali" href="{{ url_for('web.patroli') }}">Kembali ke daftar unggahan</a>
+<h1>Hasil deteksi</h1>
+<p class="sub">{{ video.nama_file }}, {{ video.ruas }}, patroli {{ video.tanggal_patroli.strftime('%d-%m-%Y') }}{% if video.durasi_detik %}, durasi {{ mmss(video.durasi_detik|round|int) }}{% endif %}</p>
+
+{% if video.status_proses == 'Diproses' %}
+<div class="panel" role="status">
+  <div class="proses" style="margin-top:0">
+    <div class="teks"><span>Mendeteksi kerusakan pada video</span><span>{{ video.jumlah_laporan }} laporan sejauh ini</span></div>
+    <div class="palang tak-tentu"><i></i></div>
+  </div>
+  <p class="catatan-strip">Halaman ini diperbarui otomatis tiap 5 detik. Anda boleh menutupnya, deteksi tetap berjalan.</p>
+</div>
+{% elif video.status_proses == 'Gagal' %}
+<div class="pesan error" role="alert"><b>Pemrosesan gagal.</b> {{ video.pesan_error }} Unggah ulang, atau gunakan file lain.</div>
+{% endif %}
+
+{% if not video.is_foto %}
+<section class="panel" aria-labelledby="h-strip">
+  <div class="strip-kepala">
+    <h2 id="h-strip">Linimasa video</h2>
+    <div class="legenda" aria-hidden="true">
+      <span class="jenis jenis-pothole">Lubang</span><span class="jenis jenis-crack">Retak</span>
+    </div>
+  </div>
+  <div class="strip-gulir" tabindex="0" role="group" aria-label="Linimasa video, geser ke samping bila panjang">
+    <div class="strip" style="--dur: {{ dur }}">
+      <div class="jalan">
+        <div class="lajur">
+          {% for detik, objek in video.laporan|groupby('detik_video') %}
+          {% set l = objek[0] %}
+          {% set pos = (detik / dur * 100)|round(2) %}
+          {% set ringkas = l.label_kelas if objek|length == 1 else objek|length ~ ' objek' %}
+          <a class="titik titik-{{ l.kelas }}{% if pos < 10 %} tepi-kiri{% elif pos > 90 %} tepi-kanan{% endif %}"
+             style="left: {{ pos }}%" href="#foto-{{ l.id }}"
+             aria-label="{{ ringkas }} pada menit {{ mmss(detik) }}">
+            <span class="tip">{{ ringkas }} &middot; {{ mmss(detik) }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="skala" aria-hidden="true">
+        {% for t in range(0, dur + 1, langkah) %}<span style="left: {{ (t / dur * 100)|round(2) }}%">{{ mmss(t) }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <p class="catatan-strip">
+    {% if video.laporan %}{{ video.laporan|length }} objek rusak pada {{ video.laporan|map(attribute='detik_video')|unique|list|length }} foto, dari video berdurasi {{ mmss(dur) }}. Klik titik untuk menuju fotonya.
+    {% elif video.status_proses == 'Selesai' %}Tidak ada kerusakan terdeteksi pada video ini.
+    {% else %}Titik kerusakan akan muncul di sini saat terdeteksi.{% endif %}
+  </p>
+</section>
+{% endif %}
+
+<section aria-labelledby="h-foto">
+  <h2 id="h-foto">Foto hasil deteksi</h2>
+  {% if video.laporan %}
+  <div class="galeri">
+    {% for detik, objek in video.laporan|groupby('detik_video') %}
+    {% set l = objek[0] %}
+    <article class="foto-kartu" id="foto-{{ l.id }}">
+      <a href="{{ url_for('web.laporan_detail', laporan_id=l.id) }}">
+        <img src="{{ url_for('static', filename=l.foto_path) }}" alt="Foto hasil deteksi, {{ l.posisi }}, {{ objek|length }} objek" loading="lazy"></a>
+      <div class="isi">
+        <small>{{ l.posisi|capitalize }} &middot; {{ objek|length }} objek terdeteksi</small>
+        {% for o in objek %}
+        <div class="baris">{{ jenis(o) }}<small>{{ '%.0f'|format(o.confidence) }}%</small>
+          <a href="{{ url_for('web.laporan_detail', laporan_id=o.id) }}">Laporan #{{ o.id }}</a>{{ plat(o.status) }}</div>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel kosong"><p>{% if video.status_proses == 'Selesai' %}Tidak ada kerusakan terdeteksi. Jika jalan memang rusak, unggah ulang dengan pencahayaan yang lebih baik.{% else %}Belum ada laporan. Foto akan muncul di sini begitu kerusakan terdeteksi.{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

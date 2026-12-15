@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, jenis, mmss %}
+{% block title %}Laporan #{{ lap.id }}{% endblock %}
+{% block content %}
+<a class="kembali" href="{{ request.referrer or url_for('web.home') }}">Kembali</a>
+<h1>Laporan #{{ lap.id }}</h1>
+<p class="sub">{{ lap.label_kelas }} di {{ lap.ruas }} &nbsp;{{ plat(lap.status) }}</p>
+
+<div class="kolom-foto">
+  <div class="kiri">
+    <div class="panel">
+      <a href="{{ url_for('static', filename=lap.foto_path) }}" target="_blank" rel="noopener">
+        <img class="foto-besar" src="{{ url_for('static', filename=lap.foto_path) }}"
+             alt="Foto {{ lap.label_kelas|lower }} beranotasi, laporan {{ lap.id }}"></a>
+    </div>
+  </div>
+
+  <div class="kanan">
+    <section class="panel" aria-labelledby="h-info">
+      <h2 id="h-info">Informasi</h2>
+      <dl class="meta">
+        <dt>Jenis</dt><dd>{{ jenis(lap) }}</dd>
+        <dt>Confidence</dt><dd>{{ '%.1f'|format(lap.confidence) }}%</dd>
+        <dt>Objek pada frame</dt><dd>{{ lap.jumlah_objek }}</dd>
+        <dt>Ruas</dt><dd>{{ lap.ruas }}</dd>
+        <dt>Tanggal patroli</dt><dd>{{ lap.tanggal_patroli.strftime('%d-%m-%Y') }}</dd>
+        <dt>{{ 'Berkas' if lap.video.is_foto else 'Posisi di video' }}</dt><dd>{% if not lap.video.is_foto %}{{ lap.posisi }} ({{ lap.video.nama_file }}){% else %}{{ lap.video.nama_file }}{% endif %}</dd>
+        <dt>Dilaporkan oleh</dt><dd>{{ lap.video.petugas.nama }}</dd>
+        {% if lap.penugasan %}
+        <dt>Ditugaskan ke</dt><dd>{{ lap.penugasan.petugas.nama }}</dd>
+        {% if lap.penugasan.catatan %}<dt>Catatan tugas</dt><dd>{{ lap.penugasan.catatan }}</dd>{% endif %}
+        {% if lap.penugasan.catatan_selesai %}<dt>Catatan selesai</dt><dd>{{ lap.penugasan.catatan_selesai }}</dd>{% endif %}
+        {% endif %}
+      </dl>
+    </section>
+
+    {% if user.role == 'admin' and lap.status == 'Terdeteksi' %}
+    <section class="panel" aria-labelledby="h-aksi">
+      <h2 id="h-aksi">Verifikasi</h2>
+      <form method="post" action="{{ url_for('web.admin_verifikasi', laporan_id=lap.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="ket">Keterangan <span class="bantu" style="display:inline">(opsional)</span></label>
+          <input id="ket" name="keterangan" type="text" maxlength="300"></div>
+        <button class="btn" type="submit">Verifikasi laporan</button>
+      </form>
+    </section>
+    {% elif user.role == 'admin' and lap.status == 'Diverifikasi' %}
+    <section class="panel" aria-labelledby="h-aksi">
+      <h2 id="h-aksi">Buat penugasan</h2>
+      {% if petugas %}
+      <form method="post" action="{{ url_for('web.admin_tugaskan', laporan_id=lap.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="pt">Petugas pemeliharaan</label>
+          <select id="pt" name="petugas_id" required><option value="">Pilih petugas</option>
+          {% for p in petugas %}<option value="{{ p.id }}">{{ p.nama }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="cat">Catatan <span class="bantu" style="display:inline">(opsional)</span></label>
+          <input id="cat" name="catatan" type="text"></div>
+        <button class="btn" type="submit">Tugaskan</button>
+      </form>
+      {% else %}
+      <p>Belum ada akun petugas pemeliharaan. Tambahkan akunnya lebih dulu agar laporan bisa ditugaskan.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="panel" aria-labelledby="h-riwayat">
+      <h2 id="h-riwayat">Riwayat status</h2>
+      <ol class="linimasa">
+        {% for r in lap.riwayat %}
+        <li class="l-{{ r.status_baru.split(' ')[0] }}">
+          {{ plat(r.status_baru) }}
+          <div class="waktu">{{ r.waktu.strftime('%d-%m-%Y %H:%M') }} oleh {{ r.user.nama }}{% if r.status_lama %}, dari {{ r.status_lama }}{% endif %}</div>
+          {% if r.keterangan %}<p class="ket">{{ r.keterangan }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

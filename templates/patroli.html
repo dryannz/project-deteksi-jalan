@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, plat_proses %}
+{% set urut_status = ['Selesai', 'Dalam Penanganan', 'Diverifikasi', 'Terdeteksi'] %}
+{% block title %}Unggah patroli{% endblock %}
+{% block content %}
+<h1>Unggah patroli</h1>
+<p class="sub">Unggah rekaman dashcam (mp4) atau foto jalan (jpg, png). Pada video, sistem mengambil satu frame per detik. Foto atau frame yang berisi kerusakan disimpan sebagai laporan.</p>
+
+<section class="panel" aria-labelledby="h-unggah">
+  <h2 id="h-unggah">Unggah video atau foto</h2>
+  <form method="post" action="{{ url_for('web.patroli_upload') }}" enctype="multipart/form-data" id="formUnggah"
+        data-status-url="{{ url_for('web.patroli_status', video_id=0) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="berkas">File video atau foto</label>
+      <div class="drop" id="drop">
+        <input id="berkas" name="berkas" type="file" accept="video/mp4,.mp4,image/jpeg,image/png,.jpg,.jpeg,.png" required aria-describedby="drop-bantu">
+        <div class="judul">Tarik file video atau foto ke sini, atau klik untuk memilih</div>
+        <p id="drop-bantu">Format .mp4, .jpg, atau .png</p>
+      </div>
+      <div class="terpilih" id="terpilih" hidden>
+        <img id="pratinjauFoto" alt="Pratinjau foto yang dipilih" hidden>
+        <video id="pratinjauVideo" controls muted preload="metadata" aria-label="Pratinjau video yang dipilih" hidden></video>
+        <p class="pratinjau-gagal" id="pratinjauGagal" hidden>Browser tidak bisa menampilkan pratinjau video ini. File tetap bisa diunggah.</p>
+        <div class="terpilih-info">
+          <div><b id="infoNama"></b> <span id="infoUkuran"></span></div>
+          <p class="bantu" id="infoCatatan">Belum diunggah. Klik Unggah dan deteksi untuk memproses.</p>
+          <button class="btn btn-sek btn-kecil" type="button" id="btnGanti">Ganti file</button>
+        </div>
+      </div>
+    </div>
+    <div class="field-baris">
+      <div class="field"><label for="ruas">Ruas</label>
+        <input id="ruas" name="ruas" type="text" placeholder="Contoh: Jakarta-Cikampek KM 30-40" required></div>
+      <div class="field"><label for="tgl">Tanggal patroli</label>
+        <input id="tgl" name="tanggal_patroli" type="date" value="{{ hari_ini }}" max="{{ hari_ini }}" required></div>
+    </div>
+    <button class="btn" type="submit" id="btnUnggah">Unggah dan deteksi</button>
+    <div class="proses" id="proses" hidden role="status">
+      <div class="teks"><span id="prosesTeks">Mengunggah file</span><span id="prosesPersen">0%</span></div>
+      <div class="palang"><i id="prosesBar"></i></div>
+    </div>
+    <div class="pesan ok aksi-hasil" id="hasil" hidden role="status" tabindex="-1">
+      <span id="hasilTeks"></span> <a href="#" id="hasilLink">Lihat laporan</a>
+    </div>
+    <div class="pesan error aksi-hasil" id="galat" hidden role="alert"></div>
+  </form>
+</section>
+
+<section class="panel" id="daftar" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">Unggahan saya</h2>
+  {% if videos %}
+  <div class="tabel-wrap"><table class="tabel tabel-unggahan">
+    <thead><tr><th scope="col">Pratinjau</th><th scope="col">Diunggah</th><th scope="col">Ruas</th><th scope="col">Tanggal patroli</th>
+      <th scope="col">Berkas</th><th scope="col">Laporan</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for v in videos %}
+    {% set href = url_for('web.patroli_video', video_id=v.id) %}
+    <tr data-href="{{ href }}">
+      <td><a href="{{ href }}" tabindex="-1"><img class="thumb-unggahan" src="{{ url_for('web.patroli_pratinjau', video_id=v.id) }}"
+           alt="" loading="lazy"></a></td>
+      <td data-label="Diunggah" class="nowrap">{{ v.created_at.strftime('%d-%m-%Y') }}<br><small>{{ v.created_at.strftime('%H:%M') }}</small></td>
+      <td data-label="Ruas">{{ v.ruas }}</td>
+      <td data-label="Tanggal patroli" class="nowrap">{{ v.tanggal_patroli.strftime('%d-%m-%Y') }}</td>
+      <td data-label="Berkas"><a href="{{ href }}">{{ v.nama_file }}</a>{% if v.is_foto %} <small>(foto)</small>{% endif %}</td>
+      <td data-label="Laporan">{{ v.jumlah_laporan }}</td>
+      <td>
+        {% if v.status_proses != 'Selesai' %}
+          {{ plat_proses(v.status_proses) }}
+        {% elif v.laporan %}
+          <div class="hitung-status">
+          {% for st in urut_status %}
+            {% set n = v.laporan|selectattr('status', 'equalto', st)|list|length %}
+            {% if n %}<span>{{ n }} {{ plat(st) }}</span>{% endif %}
+          {% endfor %}
+          </div>
+        {% else %}<small>Tidak ada kerusakan</small>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="kosong"><p>Belum ada unggahan. Unggah video atau foto patroli di atas untuk memulai deteksi.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById('formUnggah'), drop = document.getElementById('drop'),
+      input = document.getElementById('berkas'), terpilih = document.getElementById('terpilih'),
+      foto = document.getElementById('pratinjauFoto'), vid = document.getElementById('pratinjauVideo'),
+      gagalVid = document.getElementById('pratinjauGagal'), infoNama = document.getElementById('infoNama'),
+      infoUkuran = document.getElementById('infoUkuran'), infoCatatan = document.getElementById('infoCatatan'),
+      btnGanti = document.getElementById('btnGanti'), btn = document.getElementById('btnUnggah'),
+      box = document.getElementById('proses'), bar = document.getElementById('prosesBar'),
+      persen = document.getElementById('prosesPersen'), teks = document.getElementById('prosesTeks'),
+      palang = bar.parentNode, hasil = document.getElementById('hasil'), galat = document.getElementById('galat'),
+      urlLama = null;
+  var CATATAN = 'Belum diunggah. Klik Unggah dan deteksi untuk memproses.';
+
+  function ukuran(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  // Pratinjau lokal lewat URL.createObjectURL: file belum dikirim ke server.
+  function tampil() {
+    var f = input.files[0];
+    if (urlLama) { URL.revokeObjectURL(urlLama); urlLama = null; }
+    foto.hidden = true; vid.hidden = true; gagalVid.hidden = true;
+    foto.removeAttribute('src'); vid.removeAttribute('src');
+    if (!f) { terpilih.hidden = true; drop.hidden = false; return; }
+    hasil.hidden = true; galat.hidden = true;
+    urlLama = URL.createObjectURL(f);
+    if (f.type.indexOf('image/') === 0) { foto.src = urlLama; foto.hidden = false; }
+    else { vid.src = urlLama + '#t=0.1'; vid.hidden = false; }
+    infoNama.textContent = f.name; infoUkuran.textContent = '(' + ukuran(f.size) + ')';
+    infoCatatan.textContent = CATATAN;
+    drop.hidden = true; terpilih.hidden = false;
+  }
+  vid.addEventListener('error', function () { if (vid.getAttribute('src')) { vid.hidden = true; gagalVid.hidden = false; } });
+  input.addEventListener('change', tampil);
+  btnGanti.addEventListener('click', function () { input.click(); });
+
+  ['dragenter', 'dragover'].forEach(function (e) {
+    drop.addEventListener(e, function () { drop.classList.add('melayang'); });
+  });
+  ['dragleave', 'drop'].forEach(function (e) {
+    drop.addEventListener(e, function () { drop.classList.remove('melayang'); });
+  });
+  // Menjatuhkan file ke area pratinjau juga mengganti file.
+  terpilih.addEventListener('dragover', function (e) { e.preventDefault(); });
+  terpilih.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (btn.disabled || !e.dataTransfer.files.length) return;
+    input.files = e.dataTransfer.files; tampil();
+  });
+
+  // Baris tabel membuka hasil unggahan (tautan di dalamnya bekerja sendiri).
+  document.getElementById('daftar').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-href]');
+    if (!tr || e.target.closest('a, button')) return;
+    window.location.href = tr.dataset.href;
+  });
+
+  function segarkanDaftar() {
+    fetch(window.location.pathname, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+      var baru = new DOMParser().parseFromString(html, 'text/html').getElementById('daftar');
+      if (baru) document.getElementById('daftar').innerHTML = baru.innerHTML;
+    }).catch(function () {});
+  }
+
+  function kunci(ya) { btn.disabled = ya; btnGanti.disabled = ya; }
+  function gagal(pesan) {
+    box.hidden = true; kunci(false); infoCatatan.textContent = CATATAN;
+    galat.textContent = pesan; galat.hidden = false;
+  }
+  function berhasil(d) {
+    box.hidden = true; kunci(false);
+    var n = d.jumlah_laporan;
+    document.getElementById('hasilTeks').textContent = 'Berhasil diunggah, ' + n + ' laporan dibuat.' + (n === 0 ? ' Tidak ada kerusakan terdeteksi.' : '');
+    var link = document.getElementById('hasilLink');
+    link.href = d.url; link.textContent = n === 0 ? 'Lihat hasil' : 'Lihat laporan';
+    hasil.hidden = false; hasil.focus();
+    input.value = ''; tampil();
+    segarkanDaftar();
+  }
+  function tungguDeteksi(id) {
+    var url = form.dataset.statusUrl.replace('/0/', '/' + id + '/');
+    var t = setInterval(function () {
+      fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.status === 'Diproses') return;
+        clearInterval(t);
+        if (d.status === 'Gagal') { gagal('Pemrosesan gagal: ' + (d.pesan_error || 'penyebab tidak diketahui') + '. Coba unggah ulang.'); segarkanDaftar(); }
+        else berhasil(d);
+      }).catch(function () {
+        clearInterval(t);
+        gagal('Koneksi terputus saat menunggu hasil. Deteksi tetap berjalan, cek daftar Unggahan saya beberapa saat lagi.');
+      });
+    }, 2000);
+  }
+
+  // Unggah dengan progress bar. Tanpa JavaScript, formulir tetap terkirim biasa.
+  form.addEventListener('submit', function (ev) {
+    if (!window.XMLHttpRequest || !window.FormData || !input.files[0]) return;
+    ev.preventDefault();
+    hasil.hidden = true; galat.hidden = true; kunci(true);
+    infoCatatan.textContent = 'Sedang diunggah.';
+    bar.style.width = '0'; persen.textContent = '0%'; teks.textContent = 'Mengunggah file';
+    palang.classList.remove('tak-tentu'); box.hidden = false;
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', form.action);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      var p = Math.round(e.loaded / e.total * 100);
+      bar.style.width = p + '%'; persen.textContent = p + '%';
+    };
+    xhr.upload.onload = function () {
+      teks.textContent = 'Sedang mendeteksi…'; persen.textContent = ''; palang.classList.add('tak-tentu');
+    };
+    xhr.onload = function () {
+      var d = xhr.response;
+      if (xhr.status !== 200 || !d) { gagal((d && d.error) || 'Unggah gagal (kode ' + xhr.status + '). Coba lagi.'); return; }
+      if (d.status === 'Diproses') tungguDeteksi(d.video_id);
+      else if (d.status === 'Gagal') { gagal('Pemrosesan gagal: ' + (d.pesan_error || 'penyebab tidak diketahui') + '. Coba unggah ulang.'); segarkanDaftar(); }
+      else berhasil(d);
+    };
+    xhr.onerror = function () { gagal('Unggah gagal. Periksa koneksi lalu coba lagi.'); };
+    xhr.send(new FormData(form));
+  });
+})();
+</script>
+{% endblock %}

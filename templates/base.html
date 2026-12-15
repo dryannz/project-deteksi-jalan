@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Deteksi Kerusakan Jalan Tol{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% if not user %}auth-body{% endif %}">
+{% if user %}
+{% set ep = request.endpoint %}
+<div class="shell" id="shell">
+  <a class="lewati" href="#isi">Lewati ke isi halaman</a>
+  <header class="mbar">
+    <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="sidebar">Menu</button>
+    <span class="judul">Deteksi Jalan Tol</span>
+  </header>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><b>Deteksi Jalan Tol</b><span>Pemantauan kerusakan jalan</span></div>
+    <nav class="nav" aria-label="Menu utama">
+      <div class="nav-grup">Menu</div>
+      {% if user.role == 'patroli' %}
+        <a href="{{ url_for('web.patroli') }}" {% if ep in ('web.patroli', 'web.patroli_video', 'web.laporan_detail') %}aria-current="page"{% endif %}>Unggah patroli</a>
+      {% elif user.role == 'admin' %}
+        <a href="{{ url_for('web.admin_daftar') }}" {% if ep in ('web.admin_daftar', 'web.laporan_detail') %}aria-current="page"{% endif %}>Verifikasi dan penugasan</a>
+      {% elif user.role == 'pemeliharaan' %}
+        <a href="{{ url_for('web.pemeliharaan') }}" {% if ep in ('web.pemeliharaan', 'web.laporan_detail') %}aria-current="page"{% endif %}>Penugasan saya</a>
+      {% elif user.role == 'manajer' %}
+        <a href="{{ url_for('web.manajer') }}" {% if ep in ('web.manajer', 'web.laporan_detail') %}aria-current="page"{% endif %}>Dashboard</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bawah">
+      <div class="nama">{{ user.nama }}</div>
+      <div class="peran">{{ user.role_label }}</div>
+      <form method="post" action="{{ url_for('web.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-gelap btn-kecil" type="submit">Keluar</button>
+      </form>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="content" id="isi" tabindex="-1">
+    <div class="content-inner">
+{% else %}
+  <main class="auth" id="isi">
+{% endif %}
+      {% with pesan = get_flashed_messages(with_categories=true) %}
+        {% for kat, teks in pesan %}<div class="pesan {{ kat }}" role="status">{{ teks }}</div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+{% if user %}
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  var shell = document.getElementById('shell'), btn = document.getElementById('menuBtn');
+  function atur(buka) { shell.classList.toggle('buka', buka); btn.setAttribute('aria-expanded', buka); }
+  btn.addEventListener('click', function () { atur(!shell.classList.contains('buka')); });
+  document.getElementById('scrim').addEventListener('click', function () { atur(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') atur(false); });
+})();
+</script>
+{% else %}
+  </main>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

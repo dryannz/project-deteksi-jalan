@@ -25,3 +25,13 @@ Deteksi kerusakan jalan (retak / `crack` dan lubang / `pothole`) dari foto jalan
 pip install ultralytics flask
 python run.py
 ```
+
+## Sistem Informasi Deteksi Kerusakan Jalan Tol
+
+Aplikasi Flask dengan login 4 peran (petugas patroli, admin/verifikasi, petugas pemeliharaan, manajer operasional).
+Alur: unggah video dashcam (.mp4) → ekstraksi 1 frame/detik → deteksi YOLO11m-OBB → laporan berstatus *Terdeteksi* → *Diverifikasi* → *Dalam Penanganan* → *Selesai*. Setiap perubahan status tercatat di tabel `riwayat_status`.
+
+- Database: MySQL/MariaDB XAMPP bernama `deteksi_jalan` (root, tanpa password). Tabel dibuat otomatis lewat `db.create_all()` saat aplikasi start; ubah koneksi lewat variabel lingkungan `DATABASE_URL`.
+- Akun contoh dibuat otomatis, daftarnya di `app/seed.py`.
+- Parameter video (interval frame, jeda antar foto, ambang confidence) ada di `app/config.py`.
+- Jalankan: `pip install ultralytics flask flask-cors flask-sqlalchemy pymysql opencv-python`, nyalakan MySQL di XAMPP, lalu `python run.py` dan buka `http://localhost:5000`.
