@@ -13,12 +13,14 @@ from app.auth import (current_user, login_required, role_required,
                       check_csrf, csrf_token)
 from app.models import (db, User, VideoRekaman, LaporanKerusakan, Penugasan,
                         RiwayatStatus, ubah_status, SEMUA_STATUS,
-                        STATUS_TERDETEKSI, STATUS_DIVERIFIKASI, STATUS_DITANGANI,
-                        STATUS_SELESAI, ROLE_PATROLI, ROLE_ADMIN,
+                        STATUS_TERDETEKSI, STATUS_DITOLAK, STATUS_DIVERIFIKASI,
+                        STATUS_DITANGANI, STATUS_SELESAI, ROLE_PATROLI, ROLE_ADMIN,
                         ROLE_PEMELIHARAAN, ROLE_MANAJER)
 from app import pipeline
 
 web = Blueprint('web', __name__)
+
+ALASAN_TOLAK = ['Bukan kerusakan', 'Duplikat laporan lain', 'Gambar tidak jelas', 'Lainnya']
 
 HOME_BY_ROLE = {
     ROLE_PATROLI: 'web.patroli',
@@ -211,7 +213,7 @@ def laporan_detail(laporan_id):
     petugas = []
     if u.role == ROLE_ADMIN and lap.status == STATUS_DIVERIFIKASI:
         petugas = User.query.filter_by(role=ROLE_PEMELIHARAAN).order_by(User.nama).all()
-    return render_template('laporan_detail.html', lap=lap, petugas=petugas)
+    return render_template('laporan_detail.html', lap=lap, petugas=petugas, alasan_tolak=ALASAN_TOLAK)
 
 
 # ── Admin / verifikasi ────────────────────────────────────────
@@ -239,6 +241,32 @@ def admin_verifikasi(laporan_id):
         db.session.commit()
         flash('Laporan diverifikasi.', 'ok')
     return redirect(url_for('web.laporan_detail', laporan_id=lap.id))
+
+
+@web.route('/admin/laporan/<int:laporan_id>/tolak', methods=['POST'])
+@role_required(ROLE_ADMIN)
+def admin_tolak(laporan_id):
+    """Tolak deteksi yang keliru. Hanya dari status Terdeteksi, dengan alasan wajib."""
+    lap = db.get_or_404(LaporanKerusakan, laporan_id)
+    kembali = redirect(url_for('web.laporan_detail', laporan_id=lap.id))
+    if lap.status != STATUS_TERDETEKSI:
+        flash(f'Laporan sudah berstatus {lap.status}.', 'error')
+        return kembali
+    alasan = request.form.get('alasan', '')
+    if alasan not in ALASAN_TOLAK:
+        flash('Pilih alasan penolakan.', 'error')
+        return kembali
+    keterangan = alasan
+    if alasan == 'Lainnya':
+        rinci = request.form.get('alasan_lain', '').strip()[:250]
+        if not rinci:
+            flash('Isi alasan pada kolom teks bila memilih Lainnya.', 'error')
+            return kembali
+        keterangan = f'Lainnya: {rinci}'
+    ubah_status(lap, STATUS_DITOLAK, current_user().id, keterangan)
+    db.session.commit()
+    flash('Laporan ditolak.', 'ok')
+    return kembali
 
 
 @web.route('/admin/laporan/<int:laporan_id>/tugaskan', methods=['POST'])
@@ -327,6 +355,10 @@ def manajer():
 
     per_status = dict(hitung(LaporanKerusakan.status))
     per_status = [(s, per_status.get(s, 0)) for s in SEMUA_STATUS]
+    jml = dict(per_status)
+    diterima = jml[STATUS_DIVERIFIKASI] + jml[STATUS_DITANGANI] + jml[STATUS_SELESAI]
+    diputuskan = diterima + jml[STATUS_DITOLAK]
+    ketepatan = f'{diterima / diputuskan * 100:.0f}%' if diputuskan else '-'
     nama_kelas = {'pothole': 'Lubang (pothole)', 'crack': 'Retak (crack)'}
     per_kelas = sorted(((nama_kelas.get(k, k), n) for k, n in hitung(LaporanKerusakan.kelas)),
                        key=lambda r: -r[1])
@@ -345,6 +377,7 @@ def manajer():
     hal = halaman(q.order_by(LaporanKerusakan.created_at.desc(), LaporanKerusakan.id.desc()))
 
     return render_template('manajer.html', total=sum(n for _, n in per_status),
-                           per_status=per_status, per_kelas=per_kelas, per_ruas=per_ruas,
+                           per_status=per_status, ketepatan=ketepatan, diterima=diterima, diputuskan=diputuskan,
+                           per_kelas=per_kelas, per_ruas=per_ruas,
                            laporan=hal.item, hal=hal, f_status=f_status, f_ruas=f_ruas, f_kelas=f_kelas,
                            daftar_ruas=[r for r, _ in per_ruas])

@@ -5,6 +5,15 @@
 <h1>Dashboard operasional</h1>
 <p class="sub">{{ total }} laporan kerusakan tercatat.</p>
 
+<section class="ketepatan" aria-labelledby="h-ketepatan">
+  <span class="n">{{ ketepatan }}</span>
+  <div>
+    <h2 id="h-ketepatan">Ketepatan deteksi di lapangan</h2>
+    <p>{% if diputuskan %}{{ diterima }} dari {{ diputuskan }} laporan yang sudah diputuskan terbukti kerusakan. {{ diputuskan - diterima }} lainnya ditolak.
+      {% else %}Belum ada laporan yang diverifikasi atau ditolak, jadi angkanya belum bisa dihitung.{% endif %}</p>
+  </div>
+</section>
+
 <div class="statistik">
   {% for s, n in per_status %}
   <a class="stat st-{{ s.split(' ')[0] }}" href="{{ url_for('web.manajer', status=s) }}#daftar">

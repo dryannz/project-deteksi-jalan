@@ -37,11 +37,33 @@
     {% if user.role == 'admin' and lap.status == 'Terdeteksi' %}
     <section class="panel" aria-labelledby="h-aksi">
       <h2 id="h-aksi">Verifikasi</h2>
-      <form method="post" action="{{ url_for('web.admin_verifikasi', laporan_id=lap.id) }}">
+      <form method="post" id="formVerifikasi" action="{{ url_for('web.admin_verifikasi', laporan_id=lap.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field"><label for="ket">Keterangan <span class="bantu" style="display:inline">(opsional)</span></label>
           <input id="ket" name="keterangan" type="text" maxlength="300"></div>
-        <button class="btn" type="submit">Verifikasi laporan</button>
+      </form>
+      <div class="aksi-baris">
+        <button class="btn" type="submit" form="formVerifikasi">Verifikasi laporan</button>
+        <button class="btn btn-sek" type="button" id="btnTolak" aria-expanded="false" aria-controls="formTolak">Tolak</button>
+      </div>
+      <form method="post" class="form-tolak" id="formTolak" hidden action="{{ url_for('web.admin_tolak', laporan_id=lap.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset>
+          <legend>Alasan penolakan</legend>
+          {% for a in alasan_tolak %}
+          <div class="pilihan"><input type="radio" id="al{{ loop.index }}" name="alasan" value="{{ a }}" {% if loop.first %}required{% endif %}>
+            <label for="al{{ loop.index }}">{{ a }}</label></div>
+          {% endfor %}
+        </fieldset>
+        <div class="field" id="boxLain" hidden>
+          <label for="alasanLain">Tulis alasannya</label>
+          <input id="alasanLain" name="alasan_lain" type="text" maxlength="250">
+        </div>
+        <div class="aksi-baris">
+          <button class="btn btn-sek" type="submit">Tolak laporan ini</button>
+          <button class="btn btn-sek" type="button" id="btnBatalTolak">Batal</button>
+        </div>
+        <p class="bantu">Alasan tercatat di riwayat status. Laporan yang ditolak tidak bisa ditugaskan.</p>
       </form>
     </section>
     {% elif user.role == 'admin' and lap.status == 'Diverifikasi' %}
@@ -77,4 +99,28 @@
     </section>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+{% if user.role == 'admin' and lap.status == 'Terdeteksi' %}
+<script>
+(function () {
+  var btn = document.getElementById('btnTolak'), form = document.getElementById('formTolak'),
+      batal = document.getElementById('btnBatalTolak'), boxLain = document.getElementById('boxLain'),
+      lain = document.getElementById('alasanLain');
+  function buka(b) {
+    form.hidden = !b; btn.setAttribute('aria-expanded', b);
+    if (b) form.querySelector('input[type=radio]').focus(); else btn.focus();
+  }
+  btn.addEventListener('click', function () { buka(form.hidden); });
+  batal.addEventListener('click', function () { buka(false); });
+  form.addEventListener('keydown', function (e) { if (e.key === 'Escape') buka(false); });
+  form.addEventListener('change', function (e) {
+    if (e.target.name !== 'alasan') return;
+    var perlu = e.target.value === 'Lainnya';
+    boxLain.hidden = !perlu; lain.required = perlu;
+    if (perlu) lain.focus();
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

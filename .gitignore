@@ -3,3 +3,4 @@ data/
 **/weights/last.pt
 storage/
 static/laporan/
+__pycache__/
