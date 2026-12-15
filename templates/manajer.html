@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_komponen.html' import plat, tabel_laporan %}
+{% from '_komponen.html' import plat, tabel_laporan, paging %}
 {% block title %}Dashboard operasional{% endblock %}
 {% block content %}
 <h1>Dashboard operasional</h1>
@@ -45,7 +45,7 @@
     <div class="tombol"><button class="btn" type="submit">Terapkan filter</button>
       <a class="btn btn-sek" href="{{ url_for('web.manajer') }}#daftar">Atur ulang</a></div>
   </form>
-  {% if laporan %}{{ tabel_laporan(laporan) }}
+  {% if laporan %}{{ tabel_laporan(laporan) }}{{ paging(hal, '#daftar') }}
   {% else %}<div class="kosong"><p>Tidak ada laporan yang cocok dengan filter. Ubah atau atur ulang filter.</p></div>{% endif %}
 </section>
 {% endblock %}

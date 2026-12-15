@@ -31,7 +31,7 @@
       {% elif user.role == 'admin' %}
         <a href="{{ url_for('web.admin_daftar') }}" {% if ep in ('web.admin_daftar', 'web.laporan_detail') %}aria-current="page"{% endif %}>Verifikasi dan penugasan</a>
       {% elif user.role == 'pemeliharaan' %}
-        <a href="{{ url_for('web.pemeliharaan') }}" {% if ep in ('web.pemeliharaan', 'web.laporan_detail') %}aria-current="page"{% endif %}>Penugasan saya</a>
+        <a href="{{ url_for('web.pemeliharaan') }}" {% if ep in ('web.pemeliharaan', 'web.pemeliharaan_detail', 'web.laporan_detail') %}aria-current="page"{% endif %}>Penugasan saya</a>
       {% elif user.role == 'manajer' %}
         <a href="{{ url_for('web.manajer') }}" {% if ep in ('web.manajer', 'web.laporan_detail') %}aria-current="page"{% endif %}>Dashboard</a>
       {% endif %}

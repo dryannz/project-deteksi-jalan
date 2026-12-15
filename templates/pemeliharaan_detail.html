@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from '_komponen.html' import plat, jenis %}
+{% block title %}Penugasan laporan #{{ lap.id }}{% endblock %}
+{% block content %}
+<a class="kembali" href="{{ url_for('web.pemeliharaan', tab='selesai' if t.status == 'Selesai' else None) }}">Kembali ke daftar penugasan</a>
+<h1>Laporan #{{ lap.id }}</h1>
+<p class="sub">{{ lap.label_kelas }} di {{ lap.ruas }} &nbsp;{{ plat(t.status) }}</p>
+
+<div class="kolom-foto">
+  <div class="kiri">
+    <div class="panel">
+      <a href="{{ url_for('static', filename=lap.foto_path) }}" target="_blank" rel="noopener">
+        <img class="foto-besar" src="{{ url_for('static', filename=lap.foto_path) }}"
+             alt="Foto {{ lap.label_kelas|lower }} beranotasi, laporan {{ lap.id }}"></a>
+    </div>
+  </div>
+
+  <div class="kanan">
+    <section class="panel" aria-labelledby="h-info">
+      <h2 id="h-info">Informasi</h2>
+      <dl class="meta">
+        <dt>Jenis</dt><dd>{{ jenis(lap) }}</dd>
+        <dt>Ruas</dt><dd>{{ lap.ruas }}</dd>
+        <dt>Tanggal patroli</dt><dd>{{ lap.tanggal_patroli.strftime('%d-%m-%Y') }}</dd>
+        <dt>{{ 'Berkas' if lap.video.is_foto else 'Posisi di video' }}</dt>
+        <dd>{% if lap.video.is_foto %}{{ lap.video.nama_file }}{% else %}{{ lap.posisi }} ({{ lap.video.nama_file }}){% endif %}</dd>
+        <dt>Ditugaskan oleh</dt><dd>{{ t.admin.nama }}</dd>
+        <dt>Tanggal ditugaskan</dt><dd>{{ t.created_at.strftime('%d-%m-%Y %H:%M') }}</dd>
+        {% if t.catatan %}<dt>Catatan tugas</dt><dd>{{ t.catatan }}</dd>{% endif %}
+        {% if t.selesai_at %}<dt>Tanggal selesai</dt><dd>{{ t.selesai_at.strftime('%d-%m-%Y %H:%M') }}</dd>{% endif %}
+        {% if t.status == 'Selesai' %}<dt>Catatan penyelesaian</dt><dd>{{ t.catatan_selesai or 'Tidak ada catatan.' }}</dd>{% endif %}
+      </dl>
+      <p class="bantu"><a href="{{ url_for('web.laporan_detail', laporan_id=lap.id) }}">Lihat riwayat status laporan</a></p>
+    </section>
+
+    {% if t.status != 'Selesai' %}
+    <section class="panel" aria-labelledby="h-selesai">
+      <h2 id="h-selesai">Selesaikan penugasan</h2>
+      <form method="post" action="{{ url_for('web.pemeliharaan_selesai', penugasan_id=t.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="cs">Catatan penyelesaian</label>
+          <textarea id="cs" name="catatan_selesai" rows="3" maxlength="300"></textarea>
+          <span class="bantu">Opsional. Tulis perbaikan yang dilakukan, maksimal 300 karakter.</span>
+        </div>
+        <button class="btn" type="submit">Tandai selesai</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

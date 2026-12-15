@@ -1,36 +1,41 @@
 {% extends 'base.html' %}
-{% from '_komponen.html' import plat, jenis, mmss %}
+{% from '_komponen.html' import plat, jenis, paging %}
 {% block title %}Penugasan saya{% endblock %}
 {% block content %}
 <h1>Penugasan saya</h1>
 <p class="sub">Perbaiki kerusakan yang ditugaskan kepada Anda, lalu tandai selesai.</p>
-{% for t in tugas %}
-<article class="panel tugas" aria-labelledby="t{{ t.id }}">
-  <a href="{{ url_for('web.laporan_detail', laporan_id=t.laporan.id) }}">
-    <img class="foto-besar" src="{{ url_for('static', filename=t.laporan.foto_path) }}"
-         alt="Foto {{ t.laporan.label_kelas|lower }}, laporan {{ t.laporan.id }}" loading="lazy"></a>
-  <div>
-    <h2 id="t{{ t.id }}">Laporan #{{ t.laporan.id }} &nbsp;{{ plat(t.status) }}</h2>
-    <dl class="meta">
-      <dt>Jenis</dt><dd>{{ jenis(t.laporan) }}</dd>
-      <dt>Ruas</dt><dd>{{ t.laporan.ruas }}</dd>
-      <dt>{{ 'Berkas' if t.laporan.video.is_foto else 'Posisi di video' }}</dt><dd>{{ t.laporan.video.nama_file if t.laporan.video.is_foto else t.laporan.posisi }}</dd>
-      <dt>Ditugaskan</dt><dd>{{ t.created_at.strftime('%d-%m-%Y %H:%M') }} oleh {{ t.admin.nama }}</dd>
-      {% if t.catatan %}<dt>Catatan</dt><dd>{{ t.catatan }}</dd>{% endif %}
-      {% if t.selesai_at %}<dt>Selesai</dt><dd>{{ t.selesai_at.strftime('%d-%m-%Y %H:%M') }}</dd>{% endif %}
-      {% if t.catatan_selesai %}<dt>Catatan selesai</dt><dd>{{ t.catatan_selesai }}</dd>{% endif %}
-    </dl>
-    {% if t.status != 'Selesai' %}
-    <form method="post" action="{{ url_for('web.pemeliharaan_selesai', penugasan_id=t.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="field"><label for="cs{{ t.id }}">Catatan penyelesaian <span class="bantu" style="display:inline">(opsional)</span></label>
-        <input id="cs{{ t.id }}" name="catatan_selesai" type="text" maxlength="300"></div>
-      <button class="btn" type="submit">Tandai selesai</button>
-    </form>
-    {% endif %}
-  </div>
-</article>
+
+<nav class="tab" aria-label="Daftar penugasan">
+  <a href="{{ url_for('web.pemeliharaan') }}" {% if tab == 'kerjakan' %}aria-current="page"{% endif %}>
+    Perlu dikerjakan <span class="jml">{{ jumlah.kerjakan }}</span></a>
+  <a href="{{ url_for('web.pemeliharaan', tab='selesai') }}" {% if tab == 'selesai' %}aria-current="page"{% endif %}>
+    Riwayat selesai <span class="jml">{{ jumlah.selesai }}</span></a>
+</nav>
+
+{% if tugas %}
+<ul class="daftar-tugas" id="daftar">
+  {% for t in tugas %}
+  <li>
+    <a href="{{ url_for('web.pemeliharaan_detail', penugasan_id=t.id) }}">
+      <img class="thumb-tugas" src="{{ url_for('static', filename=t.laporan.foto_path) }}" alt="" width="120" height="76" loading="lazy">
+      <span class="t-judul"><b>Laporan #{{ t.laporan.id }}</b>{{ jenis(t.laporan) }}</span>
+      <span class="t-ruas">{{ t.laporan.ruas }}</span>
+      <span class="t-tanggal">
+        <small>Ditugaskan</small> {{ t.created_at.strftime('%d-%m-%Y') }}
+        {% if t.selesai_at %}<br><small>Selesai</small> {{ t.selesai_at.strftime('%d-%m-%Y') }}{% endif %}
+      </span>
+      <span class="t-status">{{ plat(t.status) }}</span>
+      {% if t.status == 'Selesai' %}
+      <span class="t-catatan"><small>Catatan penyelesaian:</small> {{ t.catatan_selesai or 'Tidak ada catatan.' }}</span>
+      {% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{{ paging(hal, '#daftar') }}
 {% else %}
-<div class="panel kosong"><p>Belum ada penugasan. Penugasan dari admin akan muncul di sini.</p></div>
-{% endfor %}
+<div class="panel kosong">
+  <p>{{ 'Belum ada penugasan yang selesai.' if tab == 'selesai' else 'Belum ada penugasan yang perlu dikerjakan.' }}</p>
+</div>
+{% endif %}
 {% endblock %}

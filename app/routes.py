@@ -1,5 +1,7 @@
 import os
 import uuid
+from math import ceil
+from types import SimpleNamespace
 from datetime import datetime, date
 
 from flask import (Blueprint, render_template, request, redirect, url_for,
@@ -29,6 +31,30 @@ HOME_BY_ROLE = {
 @web.before_request
 def _csrf():
     check_csrf()
+
+
+PER_HALAMAN = 10
+
+
+def halaman(query, per_halaman=PER_HALAMAN):
+    """Potong query menjadi satu halaman. Nomor halaman dari ?hal=, dibatasi ke rentang yang ada."""
+    total = query.count()
+    jumlah = max(1, ceil(total / per_halaman))
+    nomor = min(max(request.args.get('hal', 1, type=int), 1), jumlah)
+    item = query.limit(per_halaman).offset((nomor - 1) * per_halaman).all()
+    return SimpleNamespace(item=item, nomor=nomor, jumlah=jumlah, total=total,
+                           dari=(nomor - 1) * per_halaman + 1 if total else 0,
+                           sampai=(nomor - 1) * per_halaman + len(item))
+
+
+@web.app_template_global()
+def url_hal(nomor):
+    """URL halaman ini untuk nomor halaman tertentu, dengan filter lain tetap terbawa."""
+    args = request.args.to_dict()
+    args.pop('hal', None)
+    if nomor > 1:
+        args['hal'] = nomor
+    return url_for(request.endpoint, **(request.view_args or {}), **args)
 
 
 @web.app_context_processor
@@ -73,9 +99,9 @@ def logout():
 @web.route('/patroli')
 @role_required(ROLE_PATROLI)
 def patroli():
-    videos = (VideoRekaman.query.filter_by(user_id=current_user().id)
-              .order_by(VideoRekaman.created_at.desc()).all())
-    return render_template('patroli.html', videos=videos, hari_ini=date.today().isoformat())
+    hal = halaman(VideoRekaman.query.filter_by(user_id=current_user().id)
+                  .order_by(VideoRekaman.created_at.desc(), VideoRekaman.id.desc()))
+    return render_template('patroli.html', videos=hal.item, hal=hal, hari_ini=date.today().isoformat())
 
 
 def _json_unggahan(video):
@@ -197,8 +223,8 @@ def admin_daftar():
     q = LaporanKerusakan.query
     if status in SEMUA_STATUS:
         q = q.filter_by(status=status)
-    laporan = q.order_by(LaporanKerusakan.created_at.desc(), LaporanKerusakan.id.desc()).all()
-    return render_template('admin.html', laporan=laporan, status=status)
+    hal = halaman(q.order_by(LaporanKerusakan.created_at.desc(), LaporanKerusakan.id.desc()))
+    return render_template('admin.html', laporan=hal.item, hal=hal, status=status)
 
 
 @web.route('/admin/laporan/<int:laporan_id>/verifikasi', methods=['POST'])
@@ -240,21 +266,44 @@ def admin_tugaskan(laporan_id):
 @web.route('/pemeliharaan')
 @role_required(ROLE_PEMELIHARAAN)
 def pemeliharaan():
-    tugas = (Penugasan.query.filter_by(petugas_id=current_user().id)
-             .order_by(Penugasan.status.desc(), Penugasan.created_at.desc()).all())
-    # status "Dalam Penanganan" lebih dulu, lalu "Selesai"
-    tugas.sort(key=lambda t: t.status == STATUS_SELESAI)
-    return render_template('pemeliharaan.html', tugas=tugas)
+    """Satu route, dua tab lewat ?tab=selesai. Tanpa parameter: tab 'Perlu dikerjakan'."""
+    tab = 'selesai' if request.args.get('tab') == 'selesai' else 'kerjakan'
+    milik = Penugasan.query.filter_by(petugas_id=current_user().id)
+    jumlah = {
+        'kerjakan': milik.filter_by(status=STATUS_DITANGANI).count(),
+        'selesai': milik.filter_by(status=STATUS_SELESAI).count(),
+    }
+    if tab == 'selesai':
+        hal = halaman(milik.filter_by(status=STATUS_SELESAI)
+                      .order_by(Penugasan.selesai_at.desc(), Penugasan.id.desc()))
+    else:
+        hal = halaman(milik.filter_by(status=STATUS_DITANGANI)
+                      .order_by(Penugasan.created_at.desc(), Penugasan.id.desc()))
+    return render_template('pemeliharaan.html', tugas=hal.item, hal=hal, tab=tab, jumlah=jumlah)
+
+
+def _penugasan_milik_saya(penugasan_id):
+    """Penugasan yang diminta, atau 404 bila tidak ada, 403 bila milik petugas lain."""
+    t = db.get_or_404(Penugasan, penugasan_id)
+    if t.petugas_id != current_user().id:
+        abort(403)
+    return t
+
+
+@web.route('/pemeliharaan/<int:penugasan_id>')
+@role_required(ROLE_PEMELIHARAAN)
+def pemeliharaan_detail(penugasan_id):
+    t = _penugasan_milik_saya(penugasan_id)
+    return render_template('pemeliharaan_detail.html', t=t, lap=t.laporan)
 
 
 @web.route('/pemeliharaan/<int:penugasan_id>/selesai', methods=['POST'])
 @role_required(ROLE_PEMELIHARAAN)
 def pemeliharaan_selesai(penugasan_id):
-    t = db.get_or_404(Penugasan, penugasan_id)
-    if t.petugas_id != current_user().id:
-        abort(403)
+    t = _penugasan_milik_saya(penugasan_id)
     if t.status == STATUS_SELESAI:
         flash('Penugasan ini sudah selesai.', 'error')
+        return redirect(url_for('web.pemeliharaan', tab='selesai'))
     else:
         catatan = request.form.get('catatan_selesai', '').strip()
         t.status = STATUS_SELESAI
@@ -293,9 +342,9 @@ def manajer():
         q = q.filter_by(ruas=f_ruas)
     if f_kelas:
         q = q.filter_by(kelas=f_kelas)
-    laporan = q.order_by(LaporanKerusakan.created_at.desc(), LaporanKerusakan.id.desc()).limit(200).all()
+    hal = halaman(q.order_by(LaporanKerusakan.created_at.desc(), LaporanKerusakan.id.desc()))
 
     return render_template('manajer.html', total=sum(n for _, n in per_status),
                            per_status=per_status, per_kelas=per_kelas, per_ruas=per_ruas,
-                           laporan=laporan, f_status=f_status, f_ruas=f_ruas, f_kelas=f_kelas,
+                           laporan=hal.item, hal=hal, f_status=f_status, f_ruas=f_ruas, f_kelas=f_kelas,
                            daftar_ruas=[r for r, _ in per_ruas])

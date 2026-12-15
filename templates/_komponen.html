@@ -32,3 +32,21 @@
 </table>
 </div>
 {% endmacro %}
+
+{# Pagination. h dari halaman() di routes.py. Tampil hanya bila lebih dari satu halaman. #}
+{% macro paging(h, anchor='') %}
+{% if h.jumlah > 1 %}
+<nav class="paging" aria-label="Halaman daftar">
+  <p class="paging-info">Menampilkan {{ h.dari }} sampai {{ h.sampai }} dari {{ h.total }}</p>
+  <ul>
+    <li>{% if h.nomor > 1 %}<a href="{{ url_hal(h.nomor - 1) }}{{ anchor }}" rel="prev">Sebelumnya</a>{% else %}<span class="mati">Sebelumnya</span>{% endif %}</li>
+    {% set tampil = [1, h.nomor - 1, h.nomor, h.nomor + 1, h.jumlah] %}
+    {% for n in range(1, h.jumlah + 1) if n in tampil %}
+      {% if loop.previtem is defined and n - loop.previtem > 1 %}<li class="elipsis" aria-hidden="true">&hellip;</li>{% endif %}
+      <li><a href="{{ url_hal(n) }}{{ anchor }}" {% if n == h.nomor %}aria-current="page"{% endif %} aria-label="Halaman {{ n }}">{{ n }}</a></li>
+    {% endfor %}
+    <li>{% if h.nomor < h.jumlah %}<a href="{{ url_hal(h.nomor + 1) }}{{ anchor }}" rel="next">Berikutnya</a>{% else %}<span class="mati">Berikutnya</span>{% endif %}</li>
+  </ul>
+</nav>
+{% endif %}
+{% endmacro %}

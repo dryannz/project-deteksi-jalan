@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% from '_komponen.html' import tabel_laporan %}
+{% from '_komponen.html' import tabel_laporan, paging %}
 {% block title %}Verifikasi dan penugasan{% endblock %}
 {% block content %}
 <h1>Verifikasi dan penugasan</h1>
 <p class="sub">Periksa foto hasil deteksi, verifikasi, lalu tugaskan ke petugas pemeliharaan.</p>
-<section class="panel" aria-labelledby="h-lap">
+<section class="panel" id="daftar" aria-labelledby="h-lap">
   <h2 id="h-lap" class="sr-only">Daftar laporan</h2>
   <ul class="filter" aria-label="Filter status">
     {% for s in SEMUA_STATUS %}
@@ -14,6 +14,7 @@
   </ul>
   {% if laporan %}
     {{ tabel_laporan(laporan) }}
+    {{ paging(hal, '#daftar') }}
   {% else %}
     <div class="kosong"><p>
       {% if status == 'Terdeteksi' %}Belum ada laporan yang menunggu verifikasi. Laporan baru muncul setelah petugas patroli mengunggah video.

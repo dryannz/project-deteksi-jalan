@@ -391,9 +391,54 @@ body.auth-body { background: var(--putih); }
 .linimasa .ket { margin: 2px 0 0; }
 
 /* ── Penugasan ─────────────────────────────────────────────── */
-.tugas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
-@media (max-width: 800px) { .tugas { grid-template-columns: 1fr; } }
-.tugas form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--garis); }
+textarea { resize: vertical; line-height: 1.45; }
+.tab { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--garis); }
+.tab a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; margin-bottom: -1px;
+  color: var(--teks-2); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent;
+}
+.tab a:hover { color: var(--teks); background: var(--putih); }
+.tab a[aria-current="page"] { color: var(--jm-primer); border-bottom-color: var(--jm-primer); }
+.tab .jml { min-width: 24px; padding: 0 7px; text-align: center; font-size: 14px; line-height: 22px; border-radius: 99px; background: #E5E7EB; color: var(--teks); }
+.tab a[aria-current="page"] .jml { background: var(--jm-muda); color: var(--jm-primer); }
+
+/* Pagination */
+.paging { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 16px 0 0; }
+.paging-info { margin: 0; color: var(--teks-2); font-size: 15px; }
+.paging ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.paging a, .paging .mati, .paging .elipsis {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 12px;
+  border-radius: var(--r); font-weight: 600; text-decoration: none;
+}
+.paging a { color: var(--teks); background: var(--putih); border: 1px solid var(--garis-input); }
+.paging a:hover { background: var(--halaman); border-color: var(--teks-2); }
+.paging a[aria-current="page"] { background: var(--jm-muda); border-color: var(--jm-primer); color: var(--jm-primer); }
+.paging .mati { color: var(--teks-2); border: 1px solid var(--garis); background: var(--halaman); }
+.paging .elipsis { min-width: 24px; padding: 0; color: var(--teks-2); }
+.daftar-tugas + .paging { margin-top: 14px; }
+@media (max-width: 600px) { .paging { justify-content: center; } .paging-info { width: 100%; text-align: center; } }
+
+/* Baris penugasan ringkas: seluruh baris adalah satu tautan */
+.daftar-tugas { list-style: none; margin: 0; padding: 0; background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r); }
+.daftar-tugas li + li { border-top: 1px solid var(--garis); }
+.daftar-tugas a {
+  display: grid; align-items: center; gap: 6px 18px; padding: 10px 16px 10px 10px; color: var(--teks); text-decoration: none;
+  grid-template-columns: 120px minmax(0, 1.1fr) minmax(0, 1fr) 150px auto;
+}
+.daftar-tugas a:hover { background: var(--halaman); }
+.daftar-tugas a:focus-visible { outline-offset: -3px; }
+.thumb-tugas { display: block; width: 120px; height: 76px; object-fit: cover; border-radius: 4px; border: 1px solid var(--garis); background: var(--halaman); }
+.t-judul { display: grid; gap: 2px; }
+.t-ruas { overflow-wrap: anywhere; }
+.t-tanggal { font-size: 15px; line-height: 1.4; }
+.t-tanggal small, .t-catatan small { color: var(--teks-2); }
+.t-catatan { grid-column: 2 / -1; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .daftar-tugas a { grid-template-columns: 96px minmax(0, 1fr); gap: 4px 14px; }
+  .thumb-tugas { width: 96px; height: 62px; grid-row: 1 / span 4; }
+  .t-catatan { grid-column: 1 / -1; }
+  .tab a { padding: 10px 10px; }
+}
 
 /* ── Dashboard ─────────────────────────────────────────────── */
 .statistik { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }

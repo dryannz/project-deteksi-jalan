@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_komponen.html' import plat, plat_proses %}
+{% from '_komponen.html' import plat, plat_proses, paging %}
 {% set urut_status = ['Selesai', 'Dalam Penanganan', 'Diverifikasi', 'Terdeteksi'] %}
 {% block title %}Unggah patroli{% endblock %}
 {% block content %}
@@ -80,6 +80,7 @@
     {% endfor %}
     </tbody>
   </table></div>
+  {{ paging(hal, '#daftar') }}
   {% else %}
   <div class="kosong"><p>Belum ada unggahan. Unggah video atau foto patroli di atas untuk memulai deteksi.</p></div>
   {% endif %}
